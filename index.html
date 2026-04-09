@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>糖尿病藥物互動小遊戲</title>
+  <style>
+    :root {
+      --bg: #f7f1e8;
+      --paper: rgba(255, 252, 247, 0.86);
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: rgba(120, 113, 108, 0.18);
+      --gold: #f59e0b;
+      --teal: #0f766e;
+      --brick: #9a3412;
+      --rose: #9f1239;
+      --soft-gold: #fef3c7;
+      --soft-teal: #ccfbf1;
+      --soft-rose: #ffe4e6;
+      --soft-slate: #e7e5e4;
+      --shadow: 0 18px 50px rgba(51, 31, 4, 0.12);
+      --radius: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(245, 158, 11, 0.16), transparent 30%),
+        radial-gradient(circle at top right, rgba(15, 118, 110, 0.14), transparent 28%),
+        linear-gradient(180deg, #f3eadc 0%, var(--bg) 55%, #efe7dc 100%);
+      padding: 28px 18px 36px;
+    }
+
+    .shell {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .hero,
+    .game-card,
+    .summary-card {
+      background: var(--paper);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      overflow: hidden;
+      position: relative;
+      padding: 28px;
+      display: grid;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -36px;
+      top: -36px;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.18), transparent 66%);
+      pointer-events: none;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      left: -42px;
+      bottom: -54px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 118, 110, 0.12), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    .hero h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      line-height: 1.05;
+      max-width: 12ch;
+    }
+
+    .hero p {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 62ch;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+      gap: 18px;
+      align-items: end;
+    }
+
+    .hero-panel {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(120, 113, 108, 0.12);
+      border-radius: 24px;
+      padding: 18px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      padding: 12px 12px 10px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid rgba(120, 113, 108, 0.12);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 18px;
+      margin-bottom: 4px;
+      color: var(--teal);
+    }
+
+    .stat span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hero-panel strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+      color: var(--brick);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: #fff;
+      border: 1px solid rgba(120, 113, 108, 0.15);
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0f766e, #115e59);
+      color: #fff;
+      padding: 12px 18px;
+      font-weight: 700;
+      box-shadow: 0 14px 22px rgba(15, 118, 110, 0.25);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--ink);
+      padding: 12px 18px;
+      font-weight: 700;
+      border: 1px solid rgba(120, 113, 108, 0.2);
+    }
+
+    .microcopy {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .game-card {
+      padding: 22px;
+      display: none;
+      gap: 18px;
+    }
+
+    .game-card.active,
+    .summary-card.active {
+      display: grid;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .mode-banner {
+      display: inline-flex;
+      width: fit-content;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.84);
+      border: 1px solid rgba(120,113,108,0.14);
+      font-size: 13px;
+      color: #44403c;
+    }
+
+    .game-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .step-pill {
+      background: var(--soft-slate);
+      color: #44403c;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 999px;
+    }
+
+    .progress {
+      width: min(320px, 100%);
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(120, 113, 108, 0.14);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #0f766e);
+      transition: width 0.32s ease;
+    }
+
+    .question-wrap {
+      display: grid;
+      gap: 12px;
+    }
+
+    .tag {
+      display: inline-flex;
+      width: fit-content;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--rose);
+      background: var(--soft-rose);
+    }
+
+    .question {
+      font-size: clamp(24px, 3.4vw, 34px);
+      line-height: 1.22;
+      max-width: 18ch;
+    }
+
+    .subtext {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 58ch;
+    }
+
+    .options {
+      display: grid;
+      gap: 12px;
+    }
+
+    .option {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(120, 113, 108, 0.16);
+      padding: 16px 18px;
+      border-radius: 20px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .option small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .option.correct {
+      background: var(--soft-teal);
+      border-color: rgba(15, 118, 110, 0.28);
+    }
+
+    .option.incorrect {
+      background: #fff7ed;
+      border-color: rgba(154, 52, 18, 0.22);
+    }
+
+    .option.dimmed {
+      opacity: 0.72;
+    }
+
+    .feedback {
+      display: none;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(120, 113, 108, 0.16);
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .feedback.visible {
+      display: grid;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    .feedback.good {
+      background: linear-gradient(180deg, rgba(204, 251, 241, 0.7), rgba(255,255,255,0.86));
+    }
+
+    .feedback.soft {
+      background: linear-gradient(180deg, rgba(254, 243, 199, 0.78), rgba(255,255,255,0.86));
+    }
+
+    .feedback-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--brick);
+    }
+
+    .insight {
+      background: #fff;
+      border-radius: 18px;
+      border: 1px solid rgba(120, 113, 108, 0.12);
+      padding: 14px 16px;
+      color: #44403c;
+      font-size: 14px;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .summary-card {
+      display: none;
+      gap: 20px;
+      padding: 24px;
+    }
+
+    .share-box {
+      display: grid;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 22px;
+      border: 1px dashed rgba(15, 118, 110, 0.32);
+      background: rgba(240, 253, 250, 0.72);
+    }
+
+    .share-box code {
+      display: block;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid rgba(120,113,108,0.14);
+      border-radius: 14px;
+      padding: 10px 12px;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .summary-box {
+      border-radius: 22px;
+      padding: 18px;
+      border: 1px solid rgba(120, 113, 108, 0.16);
+      background: rgba(255, 255, 255, 0.74);
+    }
+
+    .summary-box strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+      color: var(--brick);
+    }
+
+    .score-ring {
+      display: inline-grid;
+      place-items: center;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, rgba(255,252,247,0.98) 55%, transparent 56%),
+        conic-gradient(#0f766e 0 var(--score), rgba(120, 113, 108, 0.12) var(--score) 100%);
+      margin-bottom: 10px;
+    }
+
+    .score-ring span {
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 780px) {
+      .hero-grid,
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero,
+      .game-card,
+      .summary-card {
+        border-radius: 24px;
+      }
+
+      .question {
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero" id="hero">
+      <div class="eyebrow">interactive micro-site</div>
+      <div class="hero-grid">
+        <div>
+          <h1>糖尿病藥物互動小遊戲</h1>
+          <p>這不是考試，而是一個 3 題的互動整理。每一題都會把一個常混淆的藥理觀念拆開，最後幫你收斂成 3 個最值得帶走的重點。</p>
+          <div class="chip-row">
+            <div class="chip">手機可玩</div>
+            <div class="chip">3 題完成</div>
+            <div class="chip">適合課堂分享</div>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <strong>這頁適合怎麼用</strong>
+          <p class="microcopy">你可以自己先玩一次，也可以在報告時把連結貼到 Miro，請大家一起點進來。互動形式偏向一起整理概念，不會太像在刷題。</p>
+          <div class="hero-stats">
+            <div class="stat">
+              <strong>3</strong>
+              <span>互動題</span>
+            </div>
+            <div class="stat">
+              <strong>5 分</strong>
+              <span>內可完成</span>
+            </div>
+            <div class="stat">
+              <strong>0 元</strong>
+              <span>可免費部署</span>
+            </div>
+          </div>
+          <div class="cta-row" style="margin-top:14px;">
+            <button class="btn-primary" id="startBtn">開始互動</button>
+            <button class="btn-secondary" id="jumpSummaryBtn">先看最後整理</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="game-card" id="gameCard" aria-live="polite">
+      <div class="mode-banner">課堂互動模式：先直覺作答，再一起拆解機轉</div>
+      <div class="game-top">
+        <div class="step-pill" id="stepPill">第 1 題 / 共 3 題</div>
+        <div class="progress" aria-hidden="true">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+
+      <div class="question-wrap">
+        <div class="tag" id="roundTag">Round 1</div>
+        <h2 class="question" id="questionText"></h2>
+        <p class="subtext" id="questionHint"></p>
+      </div>
+
+      <div class="options" id="options"></div>
+
+      <div class="feedback" id="feedbackBox">
+        <div class="feedback-title" id="feedbackTitle"></div>
+        <p id="feedbackText"></p>
+        <div class="insight" id="insightText"></div>
+      </div>
+
+      <div class="controls">
+        <div class="microcopy" id="controlHint">先選一個你最直覺的答案。</div>
+        <button class="btn-primary hidden" id="nextBtn">下一題</button>
+      </div>
+    </section>
+
+    <section class="summary-card" id="summaryCard">
+      <div>
+        <div class="eyebrow">final wrap-up</div>
+        <h2 style="font-size:clamp(28px,4vw,40px); line-height:1.1; margin:8px 0 10px;">你已經解鎖這 3 個重點</h2>
+        <p class="subtext">不管答對幾題，這一頁才是最重要的。你可以把它當成報告後半段或總結時的收束。</p>
+      </div>
+
+      <div>
+        <div class="score-ring" id="scoreRing"><span id="scoreText">0/3</span></div>
+        <p class="microcopy">你抓到的關鍵概念數量。這裡只是幫你整理學習，不是排名。</p>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-box" style="background:linear-gradient(180deg, rgba(254,243,199,0.75), rgba(255,255,255,0.86));">
+          <strong>1. 最容易低血糖的是誰</strong>
+          <p>Sulfonylureas 因為會直接刺激胰島 β 細胞分泌 insulin，而且作用不完全依賴當下血糖，所以低血糖風險相對高。</p>
+        </div>
+        <div class="summary-box" style="background:linear-gradient(180deg, rgba(255,228,230,0.75), rgba(255,255,255,0.86));">
+          <strong>2. Metformin 要想到什麼安全性</strong>
+          <p>Metformin 本身較少直接造成低血糖，但在特定情境，例如大量酒精、缺氧或腎功能差時，要想到乳酸中毒風險。</p>
+        </div>
+        <div class="summary-box" style="background:linear-gradient(180deg, rgba(204,251,241,0.75), rgba(255,255,255,0.86));">
+          <strong>3. 不同藥物其實在做不同事情</strong>
+          <p>有些藥是刺激 insulin 分泌，有些是改善 insulin sensitivity，有些是增加尿糖排出，有些則模擬 incretin 作用。</p>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button class="btn-primary" id="restartBtn">再玩一次</button>
+        <button class="btn-secondary" id="backHeroBtn">回到首頁</button>
+      </div>
+
+      <div class="share-box">
+        <strong style="color:var(--teal);">想變成可分享連結？</strong>
+        <p class="microcopy">把整個資料夾部署到 GitHub Pages 或 Netlify 就可以。這個頁面是純靜態網站，不需要後端。</p>
+        <code>/糖尿病藥物互動小遊戲/index.html</code>
+      </div>
+
+      <p class="footer-note">如果你要拿去上課分享，最簡單的免費方式是把這個資料夾部署到 GitHub Pages 或 Netlify。</p>
+    </section>
+  </main>
+
+  <script>
+    const rounds = [
+      {
+        tag: "藥理重點 1",
+        question: "哪一類糖尿病藥物最容易造成低血糖？",
+        hint: "先用直覺選，再看背後是什麼機轉讓它風險比較高。",
+        options: [
+          { text: "Metformin", note: "多數時候不會直接引發低血糖", correct: false },
+          { text: "Sulfonylureas", note: "會直接刺激胰島素分泌", correct: true },
+          { text: "SGLT2 抑制劑", note: "主要是增加尿糖排出", correct: false },
+          { text: "Alpha-glucosidase inhibitors", note: "主要延緩腸道吸收", correct: false }
+        ],
+        good: "對，就是 Sulfonylureas。",
+        soft: "最值得記住的是 Sulfonylureas。",
+        explain: "這類藥會結合胰島 β 細胞上的 SUR1，讓 KATP channel 關閉，造成去極化、Ca2+ 內流，最後促進 insulin 分泌。",
+        insight: "因為它是直接把 insulin 推上來，而且不完全依賴當下血糖，所以比較容易造成低血糖。"
+      },
+      {
+        tag: "藥理重點 2",
+        question: "Metformin 和大量酒精一起出現時，哪個風險最值得先想到？",
+        hint: "這題的重點不是低血糖，而是安全性。",
+        options: [
+          { text: "嚴重低血糖", note: "不是最典型的核心風險", correct: false },
+          { text: "乳酸中毒", note: "這題真正要抓的關鍵", correct: true },
+          { text: "高血鉀", note: "不是 Metformin 最經典的考點", correct: false },
+          { text: "胰臟炎", note: "通常不會這樣優先聯想", correct: false }
+        ],
+        good: "對，這題要想到乳酸中毒。",
+        soft: "這題想抓的是乳酸中毒。",
+        explain: "Metformin 本身較少直接造成低血糖，但在大量酒精、組織缺氧、腎功能不佳等情境下，乳酸中毒風險會更需要警覺。",
+        insight: "所以 Metformin 不只是『抑制肝糖新生』而已，臨床上也要把使用情境和安全性一起看。"
+      },
+      {
+        tag: "藥理重點 3",
+        question: "哪一組「藥物－主要機轉」配對最正確？",
+        hint: "這題是在幫你把不同類別的核心邏輯一次排開。",
+        options: [
+          { text: "Pioglitazone－刺激胰島素立即分泌", note: "它其實主要是改善 sensitivity", correct: false },
+          { text: "Metformin－增加尿糖排出", note: "這不是它的主要機轉", correct: false },
+          { text: "Exenatide－模擬 incretin 作用", note: "這個配對是對的", correct: true },
+          { text: "Empagliflozin－活化胰島 β 細胞 KATP channel", note: "它其實是 SGLT2 inhibitor", correct: false }
+        ],
+        good: "沒錯，正確配對是 Exenatide－模擬 incretin 作用。",
+        soft: "這題唯一正確的配對是 Exenatide－模擬 incretin 作用。",
+        explain: "Pioglitazone 是 TZD，重點在改善 insulin sensitivity；Metformin 主要抑制肝糖新生；Empagliflozin 則是增加尿糖排出。",
+        insight: "當你分得清楚『分泌 insulin』『改善 sensitivity』『增加尿糖排出』『模擬 incretin』這四條路，整份藥理就會清楚很多。"
+      }
+    ];
+
+    let currentRound = 0;
+    let score = 0;
+    let answered = false;
+
+    const hero = document.getElementById("hero");
+    const gameCard = document.getElementById("gameCard");
+    const summaryCard = document.getElementById("summaryCard");
+    const stepPill = document.getElementById("stepPill");
+    const progressBar = document.getElementById("progressBar");
+    const roundTag = document.getElementById("roundTag");
+    const questionText = document.getElementById("questionText");
+    const questionHint = document.getElementById("questionHint");
+    const optionsEl = document.getElementById("options");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const feedbackTitle = document.getElementById("feedbackTitle");
+    const feedbackText = document.getElementById("feedbackText");
+    const insightText = document.getElementById("insightText");
+    const nextBtn = document.getElementById("nextBtn");
+    const controlHint = document.getElementById("controlHint");
+    const scoreText = document.getElementById("scoreText");
+    const scoreRing = document.getElementById("scoreRing");
+
+    function showGame() {
+      hero.classList.add("hidden");
+      summaryCard.classList.remove("active");
+      gameCard.classList.add("active");
+      renderRound();
+    }
+
+    function renderRound() {
+      answered = false;
+      const round = rounds[currentRound];
+      stepPill.textContent = `第 ${currentRound + 1} 題 / 共 ${rounds.length} 題`;
+      progressBar.style.width = `${(currentRound / rounds.length) * 100}%`;
+      roundTag.textContent = round.tag;
+      questionText.textContent = round.question;
+      questionHint.textContent = round.hint;
+      feedbackBox.className = "feedback";
+      feedbackTitle.textContent = "";
+      feedbackText.textContent = "";
+      insightText.textContent = "";
+      nextBtn.classList.add("hidden");
+      controlHint.textContent = "先選一個你最直覺的答案。";
+      optionsEl.innerHTML = "";
+
+      round.options.forEach((option, index) => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.innerHTML = `<strong>${String.fromCharCode(65 + index)}. ${option.text}</strong><small>${option.note}</small>`;
+        btn.addEventListener("click", () => handleAnswer(index));
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(index) {
+      if (answered) return;
+      answered = true;
+      const round = rounds[currentRound];
+      const optionButtons = [...document.querySelectorAll(".option")];
+      const chosen = round.options[index];
+      if (chosen.correct) score += 1;
+
+      optionButtons.forEach((button, i) => {
+        const opt = round.options[i];
+        if (opt.correct) button.classList.add("correct");
+        else if (i === index) button.classList.add("incorrect");
+        else button.classList.add("dimmed");
+        button.disabled = true;
+      });
+
+      feedbackBox.classList.add("visible", chosen.correct ? "good" : "soft");
+      feedbackTitle.textContent = chosen.correct ? round.good : round.soft;
+      feedbackText.textContent = round.explain;
+      insightText.textContent = `帶走一句話：${round.insight}`;
+      nextBtn.classList.remove("hidden");
+      controlHint.textContent = chosen.correct ? "你已經抓到這題的核心了。" : "沒關係，這題本來就是用來幫你整理概念。";
+
+      if (currentRound === rounds.length - 1) {
+        nextBtn.textContent = "看最後整理";
+      } else {
+        nextBtn.textContent = "下一題";
+      }
+    }
+
+    function showSummary() {
+      progressBar.style.width = "100%";
+      gameCard.classList.remove("active");
+      summaryCard.classList.add("active");
+      scoreText.textContent = `${score}/${rounds.length}`;
+      const percent = Math.round((score / rounds.length) * 100);
+      scoreRing.style.setProperty("--score", `${percent}%`);
+    }
+
+    function restartGame(showHero = false) {
+      currentRound = 0;
+      score = 0;
+      answered = false;
+      summaryCard.classList.remove("active");
+      gameCard.classList.remove("active");
+      hero.classList.toggle("hidden", !showHero);
+      if (!showHero) {
+        showGame();
+      }
+    }
+
+    document.getElementById("startBtn").addEventListener("click", showGame);
+    document.getElementById("jumpSummaryBtn").addEventListener("click", () => {
+      hero.classList.add("hidden");
+      gameCard.classList.remove("active");
+      summaryCard.classList.add("active");
+      score = 0;
+      scoreText.textContent = `0/${rounds.length}`;
+      scoreRing.style.setProperty("--score", "0%");
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (currentRound === rounds.length - 1) {
+        showSummary();
+        return;
+      }
+      currentRound += 1;
+      renderRound();
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", () => restartGame(false));
+    document.getElementById("backHeroBtn").addEventListener("click", () => restartGame(true));
+  </script>
+</body>
+</html>
